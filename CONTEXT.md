@@ -25,8 +25,17 @@ They map 1-to-1 to `BrowserContext` in the reference Python implementation.
 | `innerWidth`       | Viewport (content area) **width** in CSS pixels.                           |
 | `innerHeight`      | Viewport (content area) **height** in CSS pixels.                          |
 | `devicePixelRatio` | CSS-px to device-px ratio of the window. Must be **greater than zero**.   |
-| `scrollX`          | Current horizontal scroll offset of the document, in CSS pixels.           |
-| `scrollY`          | Current vertical scroll offset of the document, in CSS pixels.             |
+| `scrollX`          | Current horizontal scroll offset of the document, in CSS pixels. **Informational only in v1** — not used for coordinate translation. |
+| `scrollY`          | Current vertical scroll offset of the document, in CSS pixels. **Informational only in v1** — not used for coordinate translation.   |
+
+> **Note on `scrollX` / `scrollY` (v1).** These fields are carried on the
+> wire for forward compatibility and diagnostics, but the v1 reference host
+> (`python-input-control/src/python_input_control/platform.py::translate_viewport_to_physical_screen`)
+> **does not** add `scrollX` / `scrollY` to the viewport→screen translation.
+> Incoming `x` / `y` are already viewport-relative CSS pixels. Third-party
+> OS backends **MUST NOT** apply `scrollX` / `scrollY` as an additional
+> translation term in v1; doing so would systematically mis-target clicks
+> on scrolled pages.
 
 ### Example
 
@@ -78,11 +87,15 @@ offset added when translating a viewport point `(x, y)` into a physical
 screen point — roughly:
 
 ```text
-physicalX = (screenX + scrollOffsetX + viewportX) * devicePixelRatio
-physicalY = (screenY + browser_chrome_height + viewportY) * devicePixelRatio
+physicalX = (screenX + browser_chrome_width / 2 + viewportX) * devicePixelRatio
+physicalY = (screenY + browser_chrome_height     + viewportY) * devicePixelRatio
 ```
 
-(Exact translation is the backend's responsibility; this is a sketch.)
+`scrollX` / `scrollY` do **not** appear in this formula in v1 — see the
+note in the Fields table above. Exact translation is the backend's
+responsibility and MUST follow
+`python-input-control/src/python_input_control/platform.py::translate_viewport_to_physical_screen`;
+the formula above is a sketch.
 
 ## Backend-Class Applicability
 
@@ -122,6 +135,9 @@ function buildBrowserContext() {
 }
 ```
 
-Capture `context` as close to the moment of the command as practical: any
-scroll, resize, or window move between capture and dispatch will skew the
-coordinate translation.
+Capture `context` as close to the moment of the command as practical: a
+resize or window move between capture and dispatch will skew the coordinate
+translation. (Because v1 does **not** use `scrollX`/`scrollY` for
+translation, a scroll between capture and dispatch does not by itself skew
+translation, but it does change which page element sits under the
+viewport-relative coordinates the caller computed.)

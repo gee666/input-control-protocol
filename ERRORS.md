@@ -58,7 +58,16 @@ surface as `ValidationError` in the Python host.
 | `context` missing or not an object                        | `Field 'context' must be an object`                                                                |
 | `context.devicePixelRatio <= 0`                           | `Field 'context.devicePixelRatio' must be greater than zero`                                       |
 | `context.outerHeight < context.innerHeight`               | `Field 'context.outerHeight' must be greater than or equal to 'context.innerHeight'`               |
+| `context.outerWidth < context.innerWidth`                 | `Field 'context.outerWidth' must be greater than or equal to 'context.innerWidth'`                 |
 | Any browser height is negative                            | `Browser heights must be greater than or equal to zero`                                            |
+| Any browser width is negative                             | `Browser widths must be greater than or equal to zero`                                             |
+
+> **Completeness.** The table above covers every validation error
+> emitted by the v1 reference host. If the reference host grows new
+> validation messages, those are authoritative; this table is the
+> canonical catalogue and MUST be updated in lockstep. Implementations
+> SHOULD treat any error string not listed here or in the sections
+> below as implementation-defined rather than protocol-normative.
 
 ### Unknown command
 

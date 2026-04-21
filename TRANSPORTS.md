@@ -5,9 +5,29 @@ The input control protocol is **transport-agnostic**: the envelope shape
 response) never changes. Only the framing and cancellation mechanics depend on
 how the envelope travels between the extension and the backend.
 
-Three transports are documented below. Two are **Normative (v1)** — required
-to be supported by any v1 implementation — and one is **Informative (future)**
-— design guidance only, with no reference code.
+Three transports are documented below. Two are **Normative (v1)** — part of
+the v1 reference profile — and one is **Informative (future)** — design
+guidance only, with no reference code.
+
+### Compliance tiers
+
+This package distinguishes two compliance levels (see also
+[README.md](./README.md)):
+
+- **Protocol-compatible.** An implementation accepts the request envelope
+  defined in [PROTOCOL.md](./PROTOCOL.md) and emits the response envelope
+  with the same field semantics and error strings. The set of supported
+  transports is not constrained. A protocol-compatible implementation MAY
+  ship only one transport (for example: a CDP-only in-process bridge, or a
+  native-messaging-only host).
+- **v1 reference-profile compliant.** In addition to being
+  protocol-compatible, the implementation supports **both** normative v1
+  transports defined below — native messaging **and** in-process direct
+  call — with their documented framing and cancellation semantics.
+
+Third-party implementations are free to target either tier; downstream
+tooling that claims v1 reference-profile compliance MUST implement both
+transports.
 
 See also: [PROTOCOL.md](./PROTOCOL.md) · [CONTEXT.md](./CONTEXT.md) ·
 [ERRORS.md](./ERRORS.md) · [BACKENDS.md](./BACKENDS.md).
@@ -88,8 +108,18 @@ Both paths are implemented in `NativeMessagingHost.serve_forever`:
 
 ### Ordering
 
-* Responses are serialised **per connection**: one command at a time, one
-  response envelope per request.
+* Responses are serialised **per connection**: one action command at a
+  time, one response envelope per action request.
+* Action commands receive responses **in request order** relative to each
+  other.
+* `cancel` is a control-plane exception: when a `cancel` frame arrives
+  while an action command is in flight, the host **MUST** emit the
+  `cancel` ack (`{id, status: "ok", error: null}`) **first**, then emit
+  the cancelled action command's error response
+  (`{id, status: "error", error: "Command cancelled"}`). See
+  [PROTOCOL.md](./PROTOCOL.md) "Ordering and Concurrency" for the
+  normative rule, and [COMMANDS.md](./COMMANDS.md) `cancel` for the
+  command-level contract.
 * The host **MAY** read frames concurrently with command execution (the
   reference host does, on a separate thread) so that a `cancel` frame can
   arrive *during* a long-running command like `type` and stop it within one

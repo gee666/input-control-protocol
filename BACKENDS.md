@@ -34,16 +34,22 @@ Requirements:
   core terms):
 
   ```
-  screenX = context.screenX
-          + (context.outerWidth  - context.innerWidth)  / 2
-          + viewportX
-  screenY = context.screenY
-          + (context.outerHeight - context.innerHeight)
-          + viewportY
+  screenX = (context.screenX
+            + (context.outerWidth  - context.innerWidth)  / 2
+            + viewportX) * context.devicePixelRatio
+  screenY = (context.screenY
+            + (context.outerHeight - context.innerHeight)
+            + viewportY) * context.devicePixelRatio
   ```
 
-  The exact split between top-chrome and side-chrome is platform-dependent;
-  defer to `translate_viewport_to_physical_screen`.
+  **`scrollX` / `scrollY` are NOT added** to the translation in v1. They
+  are carried on the wire for diagnostics / forward compatibility only;
+  incoming `x` / `y` are already viewport-relative CSS pixels. See the
+  reference implementation
+  `python-input-control/src/python_input_control/platform.py::translate_viewport_to_physical_screen`
+  and the note in [CONTEXT.md](./CONTEXT.md). The exact split between
+  top-chrome and side-chrome is platform-dependent; defer to
+  `translate_viewport_to_physical_screen`.
 
 * **MUST** bounds-check the translated point against
   `platform.virtual_desktop_bounds()` and reject commands that fall outside.
@@ -217,6 +223,39 @@ Rules:
 * Transport-level triggers (EOF, `{"command":"cancel"}`, `abort()`,
   WebSocket close) all funnel into the same `cancel_event` — see
   [TRANSPORTS.md](./TRANSPORTS.md) for the table.
+
+### Cancellation cleanup (stateful input)
+
+Backends **MUST** guarantee that no mouse button, keyboard modifier, or
+other held input is left pressed after a command returns — whether the
+command returns `ok`, a validation error, `Command cancelled`, or an
+unexpected backend exception.
+
+Normative requirements:
+
+* **Press/release pairing is an invariant.** Any code path that presses
+  a mouse button or keyboard key MUST guarantee the matching release,
+  including on cancel and on exception. Implementations SHOULD use
+  try/finally (Python), `defer` (Go), RAII (Rust), or equivalent
+  structured unwinding to enforce this.
+* **On cancel during `mouse_click`:** if the button has been pressed but
+  not yet released when `cancel_event` fires, the backend MUST emit the
+  release before raising `CommandCancelledError`.
+* **On cancel during `press_shortcut`:** if one or more modifiers or the
+  final key have been pressed when `cancel_event` fires, the backend
+  MUST release every held key **in reverse press order** before raising
+  `CommandCancelledError`.
+* **On cancel during `press_key` with `repeat > 1`:** if a press has
+  been emitted without its matching release, the backend MUST emit that
+  release before raising `CommandCancelledError`.
+* **Best-effort release semantics.** If the release itself fails, the
+  backend SHOULD swallow the secondary error and still return the
+  primary `Command cancelled` (or the primary exception) so the wire
+  response is stable. Implementations MAY log the secondary error to
+  `stderr` for diagnostics.
+* **Idempotency.** A redundant release (release without a prior press)
+  MUST be a no-op; this keeps the cleanup paths safe to run
+  unconditionally in `finally` blocks.
 
 ---
 

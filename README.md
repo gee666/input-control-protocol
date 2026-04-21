@@ -15,8 +15,24 @@ honour the same envelope shape.
 | [`python-input-control`](../../../python-input-control) | Python | Native messaging (stdio, 4-byte LE length + UTF-8 JSON) | OS-input (pyautogui + pynput) | sibling dir in this workspace |
 | [`browser-agent-input-control`](../browser-agent-input-control) | JavaScript (MV3 service worker) | In-process direct async call | CDP (`chrome.debugger` + `Input.dispatch*Event`) | sibling lib |
 
-Any third-party implementation that accepts the same envelope shape and emits
-the same response envelope is, by definition, protocol-compatible.
+### Compliance tiers
+
+This package distinguishes two compliance levels; see
+[`TRANSPORTS.md`](./TRANSPORTS.md) for the normative definitions.
+
+- **Protocol-compatible.** Accepts the request envelope defined in
+  [`PROTOCOL.md`](./PROTOCOL.md) and emits the response envelope with the
+  same field semantics and error strings. No specific transport set is
+  required — a protocol-compatible implementation MAY ship only one
+  transport (for example: CDP-only in-process, or native-messaging-only).
+- **v1 reference-profile compliant.** Protocol-compatible **and** supports
+  both normative v1 transports — native messaging (stdio, 4-byte LE length
+  + UTF-8 JSON) and in-process direct async call — with the framing and
+  cancellation semantics documented in [`TRANSPORTS.md`](./TRANSPORTS.md).
+
+A third-party backend that implements only one transport is
+protocol-compatible but not v1 reference-profile compliant. Both are
+valid targets; pick the one that matches your deployment.
 
 ## Versioning
 
@@ -52,7 +68,38 @@ The current version is **v1.0.0**, frozen on 2026-04-18. See
 - [`CHANGELOG.md`](./CHANGELOG.md) — version history.
 - [`examples/`](./examples) — ≥ 12 request/response JSON pairs covering
   happy paths and error paths.
+- [`tests/`](./tests) — minimal Node-based compliance harness (see
+  [Running the compliance harness](#running-the-compliance-harness) below).
 - [`LICENSE`](./LICENSE) — MIT.
+
+## Running the compliance harness
+
+The package ships a tiny Node-based harness that validates the example
+JSON pairs against the documented rules. It uses **only built-in Node
+modules** — no `npm install` step is required. Any Node ≥ 18 works.
+
+Two equivalent entry points:
+
+```bash
+# Option 1: node's built-in test runner (recommended)
+node --test ./tests/*.test.js
+
+# Option 2: run the plain validator script
+node ./scripts/validate-examples.mjs
+```
+
+The harness checks, at minimum:
+
+1. Every JSON file under [`examples/`](./examples) parses.
+2. Every request example's `command` is one of the canonical command
+   names listed in [`PROTOCOL.md`](./PROTOCOL.md) (action commands plus
+   `cancel`).
+3. Every error response's `error` string appears verbatim (after
+   substituting the documented `<name>` / `<x>` / `<y>` / `<N>` / `<M>`
+   placeholders) somewhere in [`ERRORS.md`](./ERRORS.md).
+
+If any example drifts from the docs, the harness fails with a line
+identifying the offending file.
 
 ## Quick shape
 

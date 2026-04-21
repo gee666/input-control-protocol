@@ -675,6 +675,23 @@ Example 3 — negative duration (validation error):
 
 ---
 
+## Cancellation cleanup (applies to every command)
+
+Every command that manipulates stateful input — `mouse_click`,
+`press_key` with `repeat > 1`, `press_shortcut`, and any `sequence`
+step invoking them — MUST guarantee that **on cancellation or
+exception, any currently-held mouse buttons or keyboard modifiers are
+released before the command returns**.
+
+Concretely: the press/release pairing is an invariant. If a backend
+presses a button or modifier and then an in-flight cancel or backend
+exception occurs before the matching release, the backend **MUST** emit
+the matching release (best-effort, swallowing secondary errors) before
+writing the response envelope. See [./BACKENDS.md](./BACKENDS.md) for
+the backend-side normative requirement.
+
+---
+
 ## `sequence`
 
 Runs a list of steps in order. Each step uses the parent envelope's
@@ -814,14 +831,23 @@ Control command. Aborts any in-flight command on the connection.
 ### Behaviour
 
 - Takes an empty params object.
-- The `cancel` request itself MUST respond immediately with
-  `{id, status: "ok", error: null}` echoing its own id.
-- If a long-running command is in flight, that command's response
-  MUST be an error response with the message `"Command cancelled"`,
-  echoing the cancelled command's id.
+- `cancel` is a **control-plane** command and is a deliberate exception
+  to request-order response delivery (see the Ordering and Concurrency
+  section in [./PROTOCOL.md](./PROTOCOL.md)).
+- The `cancel` request itself MUST respond **immediately** with
+  `{id, status: "ok", error: null}` echoing its own id, **before** the
+  cancelled in-flight action command's response is written.
+- If a long-running command is in flight, that command's response MUST
+  then be emitted as an error response with the verbatim message
+  `"Command cancelled"`, echoing the cancelled command's id. Normative
+  wire ordering: `cancel_ok_response → cancelled_action_error_response`.
+- On cancellation, any mouse buttons, keyboard modifiers, or other
+  stateful input held by the cancelled command **MUST be released**
+  before the cancelled command's response is emitted. See the
+  "Cancellation cleanup" requirement in [./BACKENDS.md](./BACKENDS.md).
 - If no command is in flight, `cancel` MUST still succeed with `ok`.
-- Connection-level semantics (per-connection cancel scope, ordering
-  guarantees) are defined in [./TRANSPORTS.md](./TRANSPORTS.md).
+- Connection-level semantics (per-connection cancel scope, framing) are
+  defined in [./TRANSPORTS.md](./TRANSPORTS.md).
 
 ### Errors
 

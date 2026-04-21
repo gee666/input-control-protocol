@@ -28,14 +28,22 @@ Every request is a JSON object with exactly these four top-level fields:
 
 - **`id`** — non-empty string. The server MUST echo it back unchanged in the
   response's `id` field.
-- **`command`** — non-empty string. MUST be one of the action commands enumerated
-  in [COMMANDS.md](./COMMANDS.md):
+- **`command`** — non-empty string. The envelope schema accepts any non-empty
+  string here; selecting a concrete command and rejecting unsupported names is
+  a **dispatcher-level** concern, not an envelope-schema concern. The canonical
+  command set — enumerated in [COMMANDS.md](./COMMANDS.md) — is:
   `mouse_move`, `mouse_click`, `scroll`, `type`, `press_key`, `press_shortcut`,
-  `pause`, `sequence`. The control command `cancel` is part of the transport
-  layer and is described in [TRANSPORTS.md](./TRANSPORTS.md).
+  `pause`, `sequence`, and the control command `cancel`. A command string that
+  passes envelope validation but is not in this set MUST be rejected by the
+  dispatcher with the error `Unknown command: <name>` (see
+  [ERRORS.md](./ERRORS.md)).
 - **`params`** — object. If missing or `null`, treated as `{}`. The accepted
   keys and their types are defined per-command in
-  [COMMANDS.md](./COMMANDS.md). Unknown keys SHOULD be ignored.
+  [COMMANDS.md](./COMMANDS.md). Per-command schemas are **strict**: unknown
+  keys MUST be rejected with a validation error. Adding a new optional
+  `params` key is therefore a backwards-compatible change that requires a
+  **minor** version bump (see the Versioning section in
+  [README.md](./README.md)).
 - **`context`** — object, **always required**, even when the receiving backend
   ignores some or all of the geometry fields. See [CONTEXT.md](./CONTEXT.md)
   for the full schema, validation rules, and backend-class applicability.
@@ -66,6 +74,13 @@ the `sequence` command, whose `params.steps` is a list of step objects.
 
 ### JSON Schema — request
 
+The envelope schema validates **shape**, not the command name. Rejecting
+unsupported command strings is the dispatcher's job; this keeps the
+`Unknown command: <name>` error path reachable for schema-first
+implementations, and it keeps `cancel` representable on the same wire
+surface as every other command (see [COMMANDS.md](./COMMANDS.md) and
+[TRANSPORTS.md](./TRANSPORTS.md)).
+
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
@@ -75,13 +90,7 @@ the `sequence` command, whose `params.steps` is a list of step objects.
   "additionalProperties": false,
   "properties": {
     "id":      { "type": "string", "minLength": 1 },
-    "command": {
-      "type": "string",
-      "enum": [
-        "mouse_move", "mouse_click", "scroll", "type",
-        "press_key", "press_shortcut", "pause", "sequence"
-      ]
-    },
+    "command": { "type": "string", "minLength": 1 },
     "params":  { "type": ["object", "null"] },
     "context": {
       "type": "object",
@@ -171,17 +180,47 @@ Every response is a JSON object with these top-level fields:
 
 ## Ordering and Concurrency
 
-Requests on a single connection are handled **serially**: at most one action
-command is in flight at any time, and the server sends exactly one response
-per request in request order.
+Requests on a single connection are handled **serially**: at most one
+**action command** is in flight at any time, and the server sends exactly
+one response per action request.
+
+The control-plane command `cancel` is a deliberate exception to request-order
+responses:
+
+- Action commands (`mouse_move`, `mouse_click`, `scroll`, `type`,
+  `press_key`, `press_shortcut`, `pause`, `sequence`) MUST receive responses
+  **in request order** relative to each other.
+- A `cancel` request MAY be acknowledged **ahead of** an earlier in-flight
+  action command's response. The server MUST emit the `cancel` response
+  immediately (`{id, status: "ok", error: null}`), then emit the cancelled
+  action command's response with `error: "Command cancelled"`.
+- This ordering is normative: `cancel_response → cancelled_action_response`.
+  Clients MUST accept the `cancel` ack before the cancelled command's
+  response.
 
 While a command is in flight, the only request a client SHOULD send is
-`cancel`. A `cancel` request aborts the currently running command; the
-aborted command's response will carry `status: "error"` with
-`error: "Command cancelled"` (see [ERRORS.md](./ERRORS.md)). Clients that
-send other commands before receiving a response have undefined ordering
-guarantees with respect to the in-flight command and MUST be prepared for
-the server to queue or reject them.
+`cancel`. Clients that send other action commands before receiving a
+response have undefined ordering guarantees with respect to the in-flight
+command and MUST be prepared for the server to queue or reject them.
+
+## Single source of truth
+
+To keep downstream documents, examples, and implementations from drifting:
+
+- **[PROTOCOL.md](./PROTOCOL.md)** (this file) is authoritative for the
+  **request/response envelope shape**, the **canonical command set**, and
+  **ordering/concurrency rules**.
+- **[COMMANDS.md](./COMMANDS.md)** is authoritative for **per-command
+  `params` schemas and field rules**.
+- **[ERRORS.md](./ERRORS.md)** is authoritative for the **verbatim error
+  strings** emitted on the wire.
+- **[CONTEXT.md](./CONTEXT.md)** is authoritative for the `context` field
+  shape and validation rules.
+- **[TRANSPORTS.md](./TRANSPORTS.md)** is authoritative for framing,
+  `cancel` delivery, and transport compliance tiers.
+
+Where another document restates a snippet from one of these sources, the
+source listed above wins in case of conflict.
 
 ## Protocol vs Transport
 
