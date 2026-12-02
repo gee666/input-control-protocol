@@ -36,7 +36,7 @@ See also: [PROTOCOL.md](./PROTOCOL.md) · [CONTEXT.md](./CONTEXT.md) ·
 
 ## 1. Native messaging — **Normative (v1)**
 
-Reference implementation: [`python-input-control/src/python_input_control/protocol.py`](../../../python-input-control/src/python_input_control/protocol.py).
+Reference implementation: [`python-input-control/src/python_input_control/protocol.py`](../python-input-control/src/python_input_control/protocol.py).
 
 ### Framing
 
@@ -85,7 +85,7 @@ the host.
 ### Wiring (Chrome → host)
 
 * Chrome side: `chrome.runtime.connectNative(hostName)` (see the bridge in
-  [`browser-agent-core/background/input-control.js`](../../../browser-agent-core/background/input-control.js)).
+  [`browser-agent-core/background/input-control.js`](../browser-agent-core/background/input-control.js)).
 * Host side: reads frames from **stdin**, writes frames to **stdout**, logs
   human-readable diagnostics to **stderr**.
 * Host registration (manifest file location, `allowed_origins`, etc.) is
@@ -132,7 +132,7 @@ Both paths are implemented in `NativeMessagingHost.serve_forever`:
 Reference implementation: [`browser-agent-ext/lib/browser-agent-input-control`](../browser-agent-input-control).
 The JS class `CdpInputControlBridge` implements the **same surface** as
 `InputControlBridge` in
-[`browser-agent-core/background/input-control.js`](../../../browser-agent-core/background/input-control.js):
+[`browser-agent-core/background/input-control.js`](../browser-agent-core/background/input-control.js):
 `execute(command, params, context)`, `abort()`, and `disconnect()`.
 
 ### Framing
@@ -206,7 +206,7 @@ _timeoutFor(command, params) {
 Default WPM when `params.wpm` is omitted is **60** on the client side for
 timeout estimation; the backend’s own default is random uniform
 `[60.0, 100.0]` — see
-[`python-input-control/src/python_input_control/backends/pynput_keyboard.py`](../../../python-input-control/src/python_input_control/backends/pynput_keyboard.py).
+[`python-input-control/src/python_input_control/backends/pynput_keyboard.py`](../python-input-control/src/python_input_control/backends/pynput_keyboard.py).
 
 ---
 

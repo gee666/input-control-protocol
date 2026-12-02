@@ -12,7 +12,7 @@ honour the same envelope shape.
 
 | Implementation | Language | Transport | Backend class | Repo / path |
 |---|---|---|---|---|
-| [`python-input-control`](../../../python-input-control) | Python | Native messaging (stdio, 4-byte LE length + UTF-8 JSON) | OS-input (pyautogui + pynput) | sibling dir in this workspace |
+| [`python-input-control`](../python-input-control) | Python | Native messaging (stdio, 4-byte LE length + UTF-8 JSON) | OS-input (pyautogui + pynput) | sibling submodule in `browser-agent-ext/lib` |
 | [`browser-agent-input-control`](../browser-agent-input-control) | JavaScript (MV3 service worker) | In-process direct async call | CDP (`chrome.debugger` + `Input.dispatch*Event`) | sibling lib |
 
 ### Compliance tiers

@@ -7,7 +7,7 @@ CDP-based, headless, doesn’t matter — read this alongside
 [ERRORS.md](./ERRORS.md), and [TRANSPORTS.md](./TRANSPORTS.md).
 
 The reference implementation lives in
-[`python-input-control`](../../../python-input-control) and is the
+[`python-input-control`](../python-input-control) and is the
 ground-truth for all normative behaviour referenced below.
 
 ---
@@ -20,7 +20,7 @@ is required.
 
 ### OS-input backends
 
-*Examples:* [`python-input-control`](../../../python-input-control) (pyautogui
+*Examples:* [`python-input-control`](../python-input-control) (pyautogui
 + pynput), `enigo`, `robotjs`, AutoHotkey wrappers — anything that drives the
 real OS input stack.
 
@@ -28,7 +28,7 @@ Requirements:
 
 * **MUST** translate viewport coordinates to physical screen coordinates using
   the [`context`](./CONTEXT.md) block on every request. Reference:
-  [`python-input-control/src/python_input_control/platform.py#translate_viewport_to_physical_screen`](../../../python-input-control/src/python_input_control/platform.py).
+  [`python-input-control/src/python_input_control/platform.py#translate_viewport_to_physical_screen`](../python-input-control/src/python_input_control/platform.py).
 
   Conceptual formula (follow whatever the reference host does — these are the
   core terms):
@@ -103,10 +103,10 @@ or CDP). Headless backends can skip them.
 * **SHOULD** follow a smooth path rather than jumping. The reference uses a
   **cubic Bézier** with two randomised control points, sampled with an
   ease-in-out curve and small Gaussian jitter — see
-  [`python-input-control/src/python_input_control/mouse_motion.py`](../../../python-input-control/src/python_input_control/mouse_motion.py)
+  [`python-input-control/src/python_input_control/mouse_motion.py`](../python-input-control/src/python_input_control/mouse_motion.py)
   (`build_mouse_path`, `generate_bezier_control_points`, `cubic_bezier_point`).
 * **SHOULD** derive the total motion time from distance. Reference:
-  [`timing.py#estimate_mouse_duration_ms`](../../../python-input-control/src/python_input_control/timing.py):
+  [`timing.py#estimate_mouse_duration_ms`](../python-input-control/src/python_input_control/timing.py):
 
   ```python
   def estimate_mouse_duration_ms(distance_px, minimum_ms=150, maximum_ms=1200):
@@ -122,7 +122,7 @@ or CDP). Headless backends can skip them.
 
 * Pace keystrokes at a target **WPM** with jitter. Reference jitter ratio:
   **±25 % sigma** via
-  [`timing.py#jittered_delay_ms`](../../../python-input-control/src/python_input_control/timing.py):
+  [`timing.py#jittered_delay_ms`](../python-input-control/src/python_input_control/timing.py):
 
   ```python
   def jittered_delay_ms(base_ms, rng, jitter_ratio=0.25, minimum_ms=0.0):
@@ -132,7 +132,7 @@ or CDP). Headless backends can skip them.
 
 * **Default WPM when `params.wpm` is omitted:** random uniform
   `[60.0, 100.0]`. Reference:
-  [`backends/pynput_keyboard.py`](../../../python-input-control/src/python_input_control/backends/pynput_keyboard.py):
+  [`backends/pynput_keyboard.py`](../python-input-control/src/python_input_control/backends/pynput_keyboard.py):
 
   ```python
   _DEFAULT_MIN_WPM = 60.0
@@ -152,7 +152,7 @@ or CDP). Headless backends can skip them.
 
 * **SHOULD** break a scroll delta into multiple ticks spread across
   `duration_ms`. Reference: `build_scroll_steps` in
-  [`mouse_motion.py`](../../../python-input-control/src/python_input_control/mouse_motion.py)
+  [`mouse_motion.py`](../python-input-control/src/python_input_control/mouse_motion.py)
   — bell-curve weighting for tick magnitudes, edge-heavy weighting for
   inter-step delays, 8–15 steps for non-trivial scrolls.
 
@@ -218,7 +218,7 @@ Rules:
   ```
 
   Reference: `CommandDispatcher.handle_message` in
-  [`dispatch.py`](../../../python-input-control/src/python_input_control/dispatch.py).
+  [`dispatch.py`](../python-input-control/src/python_input_control/dispatch.py).
 
 * Transport-level triggers (EOF, `{"command":"cancel"}`, `abort()`,
   WebSocket close) all funnel into the same `cancel_event` — see
