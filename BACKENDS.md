@@ -80,6 +80,10 @@ Requirements:
   not the backend’s.
 * **SHOULD** still validate the envelope (shape, field types) and emit the
   same `ValidationError` strings as OS-input backends for parity.
+* **MUST NOT** reject a request over window-geometry consistency
+  (`outerWidth >= innerWidth`, `outerHeight >= innerHeight`). Chrome reports
+  `outerWidth` / `outerHeight` as `0` for background tabs, where CDP input
+  still works. Only OS-input backends, which need the geometry, enforce it.
 
 ### Headless / test backends
 
@@ -282,8 +286,8 @@ the reference Python class and explains when to emit it.
 | `Nested sequence commands are not supported`                                             | `ValidationError`                 | A `sequence` step contains another `sequence`.                                                                    |
 | `Browser heights must be greater than or equal to zero`                                  | `ValidationError`                 | `context.outerHeight` or `context.innerHeight` is negative.                                                       |
 | `Browser widths must be greater than or equal to zero`                                   | `ValidationError`                 | `context.outerWidth` or `context.innerWidth` is negative.                                                         |
-| `Field 'context.outerHeight' must be greater than or equal to 'context.innerHeight'`     | `ValidationError`                 | Chrome-supplied context is physically impossible.                                                                 |
-| `Field 'context.outerWidth' must be greater than or equal to 'context.innerWidth'`       | `ValidationError`                 | Chrome-supplied context is physically impossible.                                                                 |
+| `Field 'context.outerHeight' must be greater than or equal to 'context.innerHeight'`     | `ValidationError`                 | OS-input backend: Chrome-supplied context is physically impossible. CDP backends must not emit this.              |
+| `Field 'context.outerWidth' must be greater than or equal to 'context.innerWidth'`       | `ValidationError`                 | OS-input backend: Chrome-supplied context is physically impossible. CDP backends must not emit this.              |
 | `Field 'context.devicePixelRatio' must be greater than zero`                             | `ValidationError`                 | `context.devicePixelRatio ≤ 0`.                                                                                   |
 | `Fields 'context.viewportScreenX' and 'context.viewportScreenY' must be provided together` | `ValidationError`               | Only one of the optional origin fields is present.                                                                |
 | `Unknown command: <name>`                                                                | `UnknownCommandError`             | Envelope `command` is not in the supported set.                                                                   |
