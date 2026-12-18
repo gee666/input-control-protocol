@@ -1,6 +1,6 @@
 # Input-Control Protocol
 
-**Version:** 1.0.0 &nbsp;•&nbsp; **Frozen:** 2026-04-18
+**Version:** 1.1.0
 
 The input-control protocol is a **semantic, transport-agnostic, synchronous
 request/response protocol** for driving OS-level user input (mouse, keyboard,
@@ -13,14 +13,15 @@ those objects (see the transports note at the end of this document).
 
 ## Request Envelope
 
-Every request is a JSON object with exactly these four top-level fields:
+Every request is a JSON object with these top-level fields (`params` and
+`context` may be omitted):
 
 ```jsonc
 {
   "id":      "string",          // non-empty; echoed verbatim in the response
   "command": "string",          // one of the supported commands (see below)
   "params":  { /* object */ },  // per-command; may be omitted or null
-  "context": { /* object */ }   // required browser geometry (see CONTEXT.md)
+  "context": { /* object */ }   // optional browser geometry (see CONTEXT.md)
 }
 ```
 
@@ -44,9 +45,11 @@ Every request is a JSON object with exactly these four top-level fields:
   `params` key is therefore a backwards-compatible change that requires a
   **minor** version bump (see the Versioning section in
   [README.md](./README.md)).
-- **`context`** — object, **always required**, even when the receiving backend
-  ignores some or all of the geometry fields. See [CONTEXT.md](./CONTEXT.md)
-  for the full schema, validation rules, and backend-class applicability.
+- **`context`** — optional object. When present, pointer `x` / `y` are
+  viewport-relative CSS pixels; when absent, OS-input backends treat them as
+  absolute physical screen pixels. `null` is rejected. See
+  [CONTEXT.md](./CONTEXT.md) for the full schema, validation rules, and
+  backend-class applicability.
 
 ### One action per request
 
@@ -86,7 +89,7 @@ surface as every other command (see [COMMANDS.md](./COMMANDS.md) and
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "InputControlRequest",
   "type": "object",
-  "required": ["id", "command", "context"],
+  "required": ["id", "command"],
   "additionalProperties": false,
   "properties": {
     "id":      { "type": "string", "minLength": 1 },
@@ -110,7 +113,13 @@ surface as every other command (see [COMMANDS.md](./COMMANDS.md) and
         "innerHeight":      { "type": "number", "minimum": 0 },
         "devicePixelRatio": { "type": "number", "exclusiveMinimum": 0 },
         "scrollX":          { "type": "number" },
-        "scrollY":          { "type": "number" }
+        "scrollY":          { "type": "number" },
+        "viewportScreenX":  { "type": "number" },
+        "viewportScreenY":  { "type": "number" }
+      },
+      "dependencies": {
+        "viewportScreenX": ["viewportScreenY"],
+        "viewportScreenY": ["viewportScreenX"]
       }
     }
   }

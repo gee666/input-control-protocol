@@ -46,7 +46,7 @@ This protocol follows [semantic versioning](https://semver.org/) applied to the
   informative transport, in a way that existing clients keep working.
 - **Patch** bumps are editorial-only (docs clarifications, typo fixes).
 
-The current version is **v1.0.0**, frozen on 2026-04-18. See
+The current version is **v1.1.0**. See
 [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Contents

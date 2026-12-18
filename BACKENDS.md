@@ -31,16 +31,18 @@ Requirements:
   [`python-input-control/src/python_input_control/platform.py#translate_viewport_to_physical_screen`](../python-input-control/src/python_input_control/platform.py).
 
   Conceptual formula (follow whatever the reference host does — these are the
-  core terms):
+  core terms; see "Coordinate Translation" in [CONTEXT.md](./CONTEXT.md)):
 
   ```
-  screenX = (context.screenX
-            + (context.outerWidth  - context.innerWidth)  / 2
-            + viewportX) * context.devicePixelRatio
-  screenY = (context.screenY
-            + (context.outerHeight - context.innerHeight)
-            + viewportY) * context.devicePixelRatio
+  originX = context.viewportScreenX   if present, else
+            context.screenX + (context.outerWidth  - context.innerWidth)  / 2
+  originY = context.viewportScreenY   if present, else
+            context.screenY + (context.outerHeight - context.innerHeight)
+  screenX = (originX + viewportX) * context.devicePixelRatio
+  screenY = (originY + viewportY) * context.devicePixelRatio
   ```
+
+  Without `context`, `x` / `y` are already absolute physical screen pixels.
 
   **`scrollX` / `scrollY` are NOT added** to the translation in v1. They
   are carried on the wire for diagnostics / forward compatibility only;
@@ -283,6 +285,7 @@ the reference Python class and explains when to emit it.
 | `Field 'context.outerHeight' must be greater than or equal to 'context.innerHeight'`     | `ValidationError`                 | Chrome-supplied context is physically impossible.                                                                 |
 | `Field 'context.outerWidth' must be greater than or equal to 'context.innerWidth'`       | `ValidationError`                 | Chrome-supplied context is physically impossible.                                                                 |
 | `Field 'context.devicePixelRatio' must be greater than zero`                             | `ValidationError`                 | `context.devicePixelRatio ≤ 0`.                                                                                   |
+| `Fields 'context.viewportScreenX' and 'context.viewportScreenY' must be provided together` | `ValidationError`               | Only one of the optional origin fields is present.                                                                |
 | `Unknown command: <name>`                                                                | `UnknownCommandError`             | Envelope `command` is not in the supported set.                                                                   |
 | `Coordinates (<x>, <y>) fall outside the virtual desktop bounds`                         | `CoordinateOutOfBoundsError`      | OS-input backend: translated point is outside `virtual_desktop_bounds()`. CDP backends must not emit this.        |
 | `Virtual desktop bounds are unavailable; refusing to execute pointer-targeted command`   | `DesktopBoundsUnavailableError`   | OS-input backend: platform adapter could not determine the desktop bounds.                                        |

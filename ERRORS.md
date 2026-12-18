@@ -55,10 +55,11 @@ surface as `ValidationError` in the Python host.
 | `keys` not an array of strings                            | `Field 'keys' must be an array of strings`                                                         |
 | `keys` array is empty                                     | `Field 'keys' must contain at least one key`                                                       |
 | A `sequence` step is itself a `sequence`                  | `Nested sequence commands are not supported`                                                       |
-| `context` missing or not an object                        | `Field 'context' must be an object`                                                                |
+| `context` present but not an object (incl. `null`)        | `Field 'context' must be an object`                                                                |
 | `context.devicePixelRatio <= 0`                           | `Field 'context.devicePixelRatio' must be greater than zero`                                       |
 | `context.outerHeight < context.innerHeight`               | `Field 'context.outerHeight' must be greater than or equal to 'context.innerHeight'`               |
 | `context.outerWidth < context.innerWidth`                 | `Field 'context.outerWidth' must be greater than or equal to 'context.innerWidth'`                 |
+| Only one of `context.viewportScreenX` / `viewportScreenY` | `Fields 'context.viewportScreenX' and 'context.viewportScreenY' must be provided together`         |
 | Any browser height is negative                            | `Browser heights must be greater than or equal to zero`                                            |
 | Any browser width is negative                             | `Browser widths must be greater than or equal to zero`                                             |
 

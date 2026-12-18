@@ -13,6 +13,8 @@ and backend-specific behavior is described in [./BACKENDS.md](./BACKENDS.md).
 
 All coordinates are **viewport CSS pixels**. The host translates them to
 physical-screen coordinates using the envelope `context` before dispatch.
+Without `context`, OS-input backends treat them as absolute physical screen
+pixels (see [./CONTEXT.md](./CONTEXT.md)).
 
 ---
 
@@ -241,6 +243,9 @@ Dispatches a wheel event at `(x, y)` with the given deltas.
   `duration_ms > 0` instead of a single atomic jump.
 - MAY emit a single wheel tick when `duration_ms` is absent or zero.
 - Positive `delta_y` scrolls down; positive `delta_x` scrolls right.
+- Deltas are CSS pixels. OS backends convert them to wheel ticks at the
+  browser's step size; the reference host uses 120 CSS px per tick on Linux
+  (Chrome's step there) and 100 elsewhere.
 - MUST be cancellable between wheel steps.
 
 ### Errors

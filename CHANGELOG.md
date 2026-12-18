@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/) on
 the message shape — see [`README.md`](./README.md#versioning).
 
+## v1.1.0 — Unreleased
+
+*Minor.* Existing clients and hosts keep working.
+
+### Added
+
+- Optional `context.viewportScreenX` / `context.viewportScreenY`: the
+  measured viewport origin (screen DIPs divided by page zoom). When present,
+  OS backends use it instead of the window-geometry heuristic, which makes
+  the translation exact for asymmetric browser chrome and any page zoom.
+  See [`CONTEXT.md`](./CONTEXT.md) "Coordinate Translation".
+
+### Changed
+
+- `context` is optional. Without it, OS-input backends treat pointer
+  `x` / `y` as absolute physical screen pixels. `"context": null` is still
+  rejected.
+
 ## v1.0.1 — 2026-04-21
 
 *Editorial patch.* No wire-shape or semantic change to the v1.0.0 contract
